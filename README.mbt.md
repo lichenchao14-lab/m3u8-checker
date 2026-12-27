@@ -1,6 +1,6 @@
 # m3u8-checker
 
-一个用 MoonBit 编写的静态 HLS/M3U8 播放列表检查器。它不依赖 FFmpeg，也不需要下载分片，只读取播放列表文本，检查常见的结构错误、时长异常、媒体序号、字节范围和重复 URI，并输出适合人工查看或 CI 消费的文本/JSON 报告。
+一个用 MoonBit 编写的静态 HLS/M3U8 播放列表检查器。它不依赖 FFmpeg，也不需要下载分片，只读取播放列表文本，自动区分媒体播放列表与 master 播放列表，检查常见的结构错误、时长异常、媒体序号、字节范围、多码率变体和重复 URI，并输出适合人工查看或 CI 消费的文本、JSON、CSV 或 JUnit XML 报告。
 
 ## 为什么做这个
 
@@ -10,7 +10,8 @@
 
 - 本地文件即可运行，不要求网络和媒体文件；
 - 错误和警告分级，输出精确行号；
-- 支持 JSON，便于接入 CI、发布脚本或内部巡检；
+- 支持 JSON、CSV 和 JUnit XML，便于接入 CI、发布脚本、表格巡检或测试报告系统；
+- 自动识别 master playlist，并检查变体 URI、`BANDWIDTH` 以及媒体标签混入等结构问题；
 - 核心解析逻辑与 CLI 分离，可作为 MoonBit 库被其他工具复用。
 
 ## 已支持的检查
@@ -26,7 +27,9 @@
 - 分片时长是否超过目标时长（保留约 1ms 浮点容差）；
 - `EXT-X-BYTERANGE` 是否符合 `length[@offset]` 的基本格式；
 - 同一 URI 是否重复出现（默认警告，因为循环播放等场景可能合法）；
-- 统计分片数量、总时长和目标时长。
+- master playlist 是否包含变体 URI、`EXT-X-STREAM-INF` 是否缺少 `BANDWIDTH`；
+- master playlist 中是否混入 `EXT-X-TARGETDURATION`、`EXT-X-MEDIA-SEQUENCE` 或 `EXTINF` 分片；
+- 统计播放列表类型、分片数量、变体数量、总时长和目标时长。
 
 未知标签和注释会被忽略，以兼容 HLS 的前向扩展。
 
@@ -59,6 +62,19 @@ JSON 报告：
 
 ```bash
 m3u8-checker --json examples/invalid.m3u8
+m3u8-checker --format json examples/invalid.m3u8
+```
+
+CSV 报告：
+
+```bash
+m3u8-checker --format csv examples/invalid.m3u8
+```
+
+JUnit XML 报告：
+
+```bash
+m3u8-checker --format junit examples/invalid.m3u8
 ```
 
 严格模式下，只要存在警告也返回非零退出码：
@@ -79,8 +95,10 @@ m3u8-checker --strict examples/invalid.m3u8
 
 ```text
 M3U8 check report
-segment_count: 3
-total_duration_seconds: 29.5
+kind: media
+segment_count: 2
+variant_count: 0
+total_duration_seconds: 19.5
 target_duration: 10
 result: PASS
 ```
@@ -89,7 +107,9 @@ result: PASS
 
 ```text
 M3U8 check report
+kind: media
 segment_count: 3
+variant_count: 0
 total_duration_seconds: 14
 target_duration: missing
 [ERROR] missing-target-duration (line 1): EXT-X-TARGETDURATION is required for a media playlist.
@@ -102,7 +122,9 @@ JSON：
 
 ```json
 {
+  "kind": "media",
   "segment_count": 3,
+  "variant_count": 0,
   "total_duration_seconds": 14.0,
   "target_duration": null,
   "error_count": 2,
@@ -126,7 +148,9 @@ JSON：
 - 缺少目标时长和 `EXTINF`；
 - 分片时长超过目标时长；
 - 重复 URI 仅作为警告；
-- 字节范围解析。
+- 字节范围解析；
+- master playlist 识别、缺失变体和媒体标签混入；
+- CSV/JUnit 输出转义。
 
 ```bash
 moon test
@@ -139,17 +163,17 @@ moon test
 - 下载或探测分片媒体内容；
 - 校验加密 key、DRM、字幕、音频/视频 rendition 等复杂标签；
 - 检查远程 URI 的可达性、HTTP 状态码或下载速度；
-- 解析 master playlist 的多码率选择逻辑。
+- 计算多码率选择、带宽排名和 Rendition 分组等高级策略。
 
 这些能力可以作为后续迭代方向。
 
 ## 路线图
 
-- [ ] 支持 master playlist 与媒体 playlist 的自动识别；
+- [x] 支持 master playlist 与媒体 playlist 的自动识别；
 - [ ] 增加 `EXT-X-KEY`、`EXT-X-MAP`、`EXT-X-MEDIA` 等标签检查；
 - [ ] 支持远程 HTTP(S) 播放列表和分片可达性检查；
-- [ ] 增加 CSV、JUnit XML 等报告格式；
-- [ ] 提供 GitHub Action 示例；
+- [x] 增加 CSV、JUnit XML 等报告格式；
+- [x] 提供 GitHub Action 示例；
 - [ ] 补充真实 M3U8 样本和属性级测试矩阵。
 
 ## 许可证
