@@ -92,6 +92,19 @@ test "media tags in master playlist are errors" {
 }
 
 ///|
+test "invalid version and byte range offset are errors" {
+  let text = "#EXTM3U\n" +
+    "#EXT-X-VERSION:0\n" +
+    "#EXT-X-TARGETDURATION:10\n" +
+    "#EXTINF:1.0,\n" +
+    "#EXT-X-BYTERANGE:1024@bad-offset\n" +
+    "seg0.ts\n"
+  let report = @m3u8-checker.check_text(text)
+  assert_true(report.to_text().contains("non-positive-version"))
+  assert_true(report.to_text().contains("invalid-byte-range"))
+}
+
+///|
 test "csv report escapes fields" {
   let text = "#EXTM3U\nseg0.ts\n"
   let report = @m3u8-checker.check_text(text)

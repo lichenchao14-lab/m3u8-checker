@@ -306,6 +306,18 @@ pub fn validate_playlist(playlist : Playlist, issues : Array[Issue]) -> Double {
     _ => ()
   }
 
+  match playlist.version {
+    Some(v) if v <= 0 =>
+      add_issue(
+        issues,
+        Error,
+        "non-positive-version",
+        "EXT-X-VERSION must be a positive integer.",
+        1,
+      )
+    _ => ()
+  }
+
   match playlist.media_sequence {
     Some(v) if v < 0 =>
       add_issue(
@@ -366,12 +378,19 @@ pub fn validate_playlist(playlist : Playlist, issues : Array[Issue]) -> Double {
     match segment.byte_range {
       Some(range) => {
         let parts = range.split("@").to_array()
-        if parts.length() < 1 || parse_int_value(parts[0]) is None {
+        let length_valid = parts.length() >= 1 &&
+          parse_int_value(parts[0]) is Some(_)
+        let offset_valid = if parts.length() == 2 {
+          parse_int_value(parts[1]) is Some(_)
+        } else {
+          true
+        }
+        if !length_valid || !offset_valid {
           add_issue(
             issues,
             Error,
             "invalid-byte-range",
-            "EXT-X-BYTERANGE must use length[@offset] syntax.",
+            "EXT-X-BYTERANGE must use length[@offset] syntax with integer values.",
             segment.line,
           )
         }
