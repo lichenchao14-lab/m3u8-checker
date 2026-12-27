@@ -51,10 +51,13 @@ pub fn parse_playlist(text : String, issues : Array[Issue]) -> Playlist {
   let mut media_sequence : Int32? = None
   let mut version : Int32? = None
   let segments : Array[Segment] = []
+  let mut variant_count = 0
+  let mut stream_inf_count = 0
   let mut discontinuity_count = 0
   let mut has_endlist = false
   let mut pending_duration : Double? = None
   let mut pending_byte_range : String? = None
+  let mut pending_variant = false
   let mut header_checked = false
 
   let lines = text.split("\n").to_array()
@@ -120,6 +123,19 @@ pub fn parse_playlist(text : String, issues : Array[Issue]) -> Playlist {
             line_number,
           )
       }
+    } else if line.has_prefix("#EXT-X-STREAM-INF:") {
+      stream_inf_count += 1
+      pending_variant = true
+      let attributes = value_after_colon(line)
+      if !attributes.contains("BANDWIDTH=") {
+        add_issue(
+          issues,
+          Error,
+          "missing-stream-bandwidth",
+          "EXT-X-STREAM-INF must include a BANDWIDTH attribute.",
+          line_number,
+        )
+      }
     } else if line.has_prefix("#EXT-X-DISCONTINUITY") {
       discontinuity_count += 1
     } else if line.has_prefix("#EXT-X-BYTERANGE:") {
@@ -165,6 +181,9 @@ pub fn parse_playlist(text : String, issues : Array[Issue]) -> Playlist {
     } else if line.has_prefix("#") {
       // Unknown tags and comments are intentionally ignored. HLS players
       // should tolerate forward-compatible tags.
+    } else if pending_variant {
+      variant_count += 1
+      pending_variant = false
     } else {
       if pending_duration is None {
         add_issue(
@@ -200,11 +219,25 @@ pub fn parse_playlist(text : String, issues : Array[Issue]) -> Playlist {
     )
   }
 
+  if pending_variant {
+    add_issue(
+      issues,
+      Error,
+      "stream-inf-without-uri",
+      "The final EXT-X-STREAM-INF tag is not followed by a variant URI.",
+      lines.length(),
+    )
+  }
+
+  let kind = if stream_inf_count > 0 { Master } else { Media }
+
   Playlist::{
+    kind,
     target_duration,
     media_sequence,
     version,
     segments,
+    variant_count,
     discontinuity_count,
     has_endlist,
   }
@@ -213,6 +246,46 @@ pub fn parse_playlist(text : String, issues : Array[Issue]) -> Playlist {
 ///|
 /// Validate a parsed playlist and append semantic findings.
 pub fn validate_playlist(playlist : Playlist, issues : Array[Issue]) -> Double {
+  if playlist.kind == Master {
+    if playlist.variant_count == 0 {
+      add_issue(
+        issues,
+        Error,
+        "empty-master-playlist",
+        "The master playlist does not contain any variant URIs.",
+        1,
+      )
+    }
+    if playlist.target_duration is Some(_) {
+      add_issue(
+        issues,
+        Error,
+        "target-duration-in-master",
+        "EXT-X-TARGETDURATION is only valid in a media playlist.",
+        1,
+      )
+    }
+    if playlist.media_sequence is Some(_) {
+      add_issue(
+        issues,
+        Error,
+        "media-sequence-in-master",
+        "EXT-X-MEDIA-SEQUENCE is only valid in a media playlist.",
+        1,
+      )
+    }
+    if playlist.segments.length() > 0 {
+      add_issue(
+        issues,
+        Error,
+        "media-segments-in-master",
+        "A master playlist must not contain EXTINF segment URIs.",
+        playlist.segments[0].line,
+      )
+    }
+    return 0.0
+  }
+
   match playlist.target_duration {
     None =>
       add_issue(
@@ -334,8 +407,10 @@ pub fn check_text(text : String) -> Report {
   let playlist = parse_playlist(text, issues)
   let total_duration = validate_playlist(playlist, issues)
   Report::{
+    kind: playlist.kind,
     issues,
     segment_count: playlist.segments.length(),
+    variant_count: playlist.variant_count,
     total_duration,
     target_duration: playlist.target_duration,
   }

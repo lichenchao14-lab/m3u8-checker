@@ -7,6 +7,14 @@ pub enum Severity {
 }
 
 ///|
+/// HLS playlist type.
+#derive(Eq, Debug)
+pub enum PlaylistKind {
+  Media
+  Master
+}
+
+///|
 /// One validation finding.
 pub struct Issue {
   severity : Severity
@@ -28,10 +36,12 @@ pub struct Segment {
 /// Parsed playlist facts. The parser intentionally keeps malformed input
 /// parseable so validation can report all problems in one run.
 pub struct Playlist {
+  kind : PlaylistKind
   target_duration : Int32?
   media_sequence : Int32?
   version : Int32?
   segments : Array[Segment]
+  variant_count : Int32
   discontinuity_count : Int32
   has_endlist : Bool
 }
@@ -39,8 +49,10 @@ pub struct Playlist {
 ///|
 /// Complete validation result.
 pub struct Report {
+  kind : PlaylistKind
   issues : Array[Issue]
   segment_count : Int32
+  variant_count : Int32
   total_duration : Double
   target_duration : Int32?
 }
@@ -50,6 +62,14 @@ pub fn Severity::as_text(self : Severity) -> String {
   match self {
     Error => "ERROR"
     Warning => "WARNING"
+  }
+}
+
+///|
+pub fn PlaylistKind::as_text(self : PlaylistKind) -> String {
+  match self {
+    Media => "media"
+    Master => "master"
   }
 }
 

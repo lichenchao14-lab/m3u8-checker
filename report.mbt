@@ -31,14 +31,17 @@ pub fn Report::to_json(self : Report) -> String {
     Some(v) => v.to_string()
     None => "null"
   }
-  "{\"segment_count\":\{self.segment_count},\"total_duration_seconds\":\{self.total_duration},\"target_duration\":\{target},\"error_count\":\{self.error_count()},\"warning_count\":\{self.warning_count()},\"issues\":[\{issues}]}"
+  let kind = json_escape(self.kind.as_text())
+  "{\"kind\":\{kind},\"segment_count\":\{self.segment_count},\"variant_count\":\{self.variant_count},\"total_duration_seconds\":\{self.total_duration},\"target_duration\":\{target},\"error_count\":\{self.error_count()},\"warning_count\":\{self.warning_count()},\"issues\":[\{issues}]}"
 }
 
 ///|
 pub fn Report::to_text(self : Report) -> String {
   let lines = [
     "M3U8 check report",
+    "kind: \{self.kind.as_text()}",
     "segment_count: \{self.segment_count}",
+    "variant_count: \{self.variant_count}",
     "total_duration_seconds: \{self.total_duration}",
   ]
   match self.target_duration {

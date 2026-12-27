@@ -62,3 +62,38 @@ test "byte range is parsed" {
   assert_eq(report.error_count(), 0)
   assert_eq(report.segment_count, 1)
 }
+
+///|
+test "valid master playlist is classified" {
+  let text = "#EXTM3U\n" +
+    "#EXT-X-STREAM-INF:BANDWIDTH=1280000,RESOLUTION=1280x720\n" +
+    "720p.m3u8\n" +
+    "#EXT-X-STREAM-INF:BANDWIDTH=640000,RESOLUTION=854x480\n" +
+    "480p.m3u8\n"
+  let report = @m3u8-checker.check_text(text)
+  assert_true(report.to_text().contains("kind: master"))
+  assert_eq(report.variant_count, 2)
+  assert_eq(report.segment_count, 0)
+  assert_eq(report.error_count(), 0)
+}
+
+///|
+test "media tags in master playlist are errors" {
+  let text = "#EXTM3U\n" +
+    "#EXT-X-TARGETDURATION:10\n" +
+    "#EXT-X-STREAM-INF:BANDWIDTH=1280000\n" +
+    "720p.m3u8\n" +
+    "#EXTINF:10.0,\n" +
+    "seg0.ts\n"
+  let report = @m3u8-checker.check_text(text)
+  assert_true(report.to_text().contains("kind: master"))
+  assert_true(report.to_text().contains("target-duration-in-master"))
+  assert_true(report.to_text().contains("media-segments-in-master"))
+}
+
+///|
+test "stream info without variant uri is an error" {
+  let text = "#EXTM3U\n" + "#EXT-X-STREAM-INF:BANDWIDTH=1280000\n"
+  let report = @m3u8-checker.check_text(text)
+  assert_true(report.to_text().contains("stream-inf-without-uri"))
+}
