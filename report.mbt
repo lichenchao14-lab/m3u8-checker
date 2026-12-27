@@ -16,6 +16,22 @@ fn json_escape(value : String) -> String {
 }
 
 ///|
+fn xml_escape(value : String) -> String {
+  let out = []
+  for ch in value {
+    match ch {
+      '<' => out.push("&lt;")
+      '>' => out.push("&gt;")
+      '&' => out.push("&amp;")
+      '"' => out.push("&quot;")
+      '\'' => out.push("&apos;")
+      _ => out.push(ch.to_string())
+    }
+  }
+  out.join("")
+}
+
+///|
 fn csv_escape(value : String) -> String {
   let out = ["\""]
   for ch in value {
@@ -67,6 +83,30 @@ pub fn Report::to_csv(self : Report) -> String {
   for issue in self.issues {
     lines.push(issue_to_csv(issue))
   }
+  lines.join("\n")
+}
+
+///|
+pub fn Report::to_junit_xml(self : Report) -> String {
+  let lines = [
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?>",
+    "<testsuite name=\"m3u8-checker\" tests=\"\{self.issues.length()}\" failures=\"\{self.error_count()}\" errors=\"0\" skipped=\"0\">",
+  ]
+  for issue in self.issues {
+    let code = xml_escape(issue.code)
+    let message = xml_escape(issue.message)
+    let line = issue.line.to_string()
+    lines.push(
+      "<testcase classname=\"m3u8-checker\" name=\"\{code}\" line=\"\{line}\">",
+    )
+    if issue.severity == Error {
+      lines.push("<failure message=\"\{message}\">\{message}</failure>")
+    } else {
+      lines.push("<system-out message=\"\{message}\">\{message}</system-out>")
+    }
+    lines.push("</testcase>")
+  }
+  lines.push("</testsuite>")
   lines.join("\n")
 }
 

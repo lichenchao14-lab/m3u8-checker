@@ -102,6 +102,17 @@ test "csv report escapes fields" {
 }
 
 ///|
+test "junit xml escapes issue messages" {
+  let text = "#EXTM3U\nseg0.ts\n"
+  let report = @m3u8-checker.check_text(text)
+  let xml = report.to_junit_xml()
+  assert_true(xml.has_prefix("<?xml version"))
+  assert_true(xml.contains("<testsuite"))
+  assert_true(xml.contains("missing-extinf"))
+  assert_true(xml.contains("<failure"))
+}
+
+///|
 test "stream info without variant uri is an error" {
   let text = "#EXTM3U\n" + "#EXT-X-STREAM-INF:BANDWIDTH=1280000\n"
   let report = @m3u8-checker.check_text(text)

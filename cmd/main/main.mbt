@@ -1,6 +1,6 @@
 ///|
 fn usage() -> String {
-  "Usage: m3u8-checker [--json] [--format text|json|csv] [--strict] <playlist.m3u8>\n" +
+  "Usage: m3u8-checker [--json] [--format text|json|csv|junit] [--strict] <playlist.m3u8>\n" +
   "       m3u8-checker --help"
 }
 
@@ -40,8 +40,11 @@ fn main {
     }
   }
 
-  if format != "text" && format != "json" && format != "csv" {
-    eprintln("Invalid format: \{format} (expected text, json, or csv)")
+  if format != "text" &&
+    format != "json" &&
+    format != "csv" &&
+    format != "junit" {
+    eprintln("Invalid format: \{format} (expected text, json, csv, or junit)")
     @env.exit(2)
   }
 
@@ -64,6 +67,8 @@ fn main {
     println(report.to_json())
   } else if format == "csv" {
     println(report.to_csv())
+  } else if format == "junit" {
+    println(report.to_junit_xml())
   } else {
     println(report.to_text())
   }
