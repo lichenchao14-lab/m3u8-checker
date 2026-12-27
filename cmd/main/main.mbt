@@ -5,7 +5,7 @@ fn usage() -> String {
 }
 
 ///|
-async fn main {
+fn main {
   let args = @env.args()
   let mut as_json = false
   let mut strict = false
