@@ -1,0 +1,58 @@
+// Generated file, DON'T EDIT IT
+package "username/m3u8-checker"
+
+// Values
+pub fn check_text(String) -> Report
+
+pub fn parse_playlist(String, Array[Issue]) -> Playlist
+
+pub fn validate_playlist(Playlist, Array[Issue]) -> Double
+
+// Errors
+
+// Types and methods
+pub struct Issue {
+  severity : Severity
+  code : String
+  message : String
+  line : Int32
+}
+
+pub struct Playlist {
+  target_duration : Int32?
+  media_sequence : Int32?
+  version : Int32?
+  segments : Array[Segment]
+  discontinuity_count : Int32
+  has_endlist : Bool
+}
+
+pub struct Report {
+  issues : Array[Issue]
+  segment_count : Int32
+  total_duration : Double
+  target_duration : Int32?
+}
+pub fn Report::error_count(Self) -> Int32
+pub fn Report::has_errors(Self) -> Bool
+pub fn Report::to_json(Self) -> String
+pub fn Report::to_text(Self) -> String
+pub fn Report::warning_count(Self) -> Int32
+
+pub struct Segment {
+  duration : Double
+  uri : String
+  line : Int32
+  byte_range : String?
+}
+
+#derive(Eq)
+pub enum Severity {
+  Error
+  Warning
+}
+pub fn Severity::as_text(Self) -> String
+
+// Type aliases
+
+// Traits
