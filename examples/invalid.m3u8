@@ -1,0 +1,9 @@
+#EXTM3U
+#EXT-X-VERSION:3
+#EXT-X-MEDIA-SEQUENCE:-1
+#EXTINF:12.0,
+seg0.ts
+#EXTINF:1.0,
+same.ts
+#EXTINF:1.0,
+same.ts

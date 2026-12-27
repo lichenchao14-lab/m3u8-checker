@@ -1,0 +1,64 @@
+///|
+test "valid playlist passes" {
+  let text = "#EXTM3U\n" +
+    "#EXT-X-VERSION:3\n" +
+    "#EXT-X-TARGETDURATION:10\n" +
+    "#EXT-X-MEDIA-SEQUENCE:0\n" +
+    "#EXTINF:10.0,\n" +
+    "seg0.ts\n" +
+    "#EXTINF:9.5,\n" +
+    "seg1.ts\n" +
+    "#EXT-X-ENDLIST\n"
+  let report = @m3u8-checker.check_text(text)
+  assert_eq(report.segment_count, 2)
+  assert_eq(report.error_count(), 0)
+  assert_eq(report.warning_count(), 0)
+  assert_true(report.to_json().contains("\"segment_count\":2"))
+}
+
+///|
+test "missing target duration and extinf are errors" {
+  let text = "#EXTM3U\nseg0.ts\n"
+  let report = @m3u8-checker.check_text(text)
+  assert_true(report.has_errors())
+  assert_eq(report.error_count(), 3)
+  assert_true(report.to_text().contains("missing-target-duration"))
+  assert_true(report.to_text().contains("missing-extinf"))
+  assert_true(report.to_text().contains("non-positive-segment-duration"))
+}
+
+///|
+test "oversized segment duration is an error" {
+  let text = "#EXTM3U\n" +
+    "#EXT-X-TARGETDURATION:10\n" +
+    "#EXTINF:12.0,\n" +
+    "seg0.ts\n"
+  let report = @m3u8-checker.check_text(text)
+  assert_true(report.has_errors())
+  assert_true(report.to_text().contains("duration-exceeds-target"))
+}
+
+///|
+test "duplicate uri is a warning but not an error" {
+  let text = "#EXTM3U\n" +
+    "#EXT-X-TARGETDURATION:10\n" +
+    "#EXTINF:1.0,\n" +
+    "same.ts\n" +
+    "#EXTINF:1.0,\n" +
+    "same.ts\n"
+  let report = @m3u8-checker.check_text(text)
+  assert_eq(report.error_count(), 0)
+  assert_eq(report.warning_count(), 1)
+}
+
+///|
+test "byte range is parsed" {
+  let text = "#EXTM3U\n" +
+    "#EXT-X-TARGETDURATION:10\n" +
+    "#EXTINF:1.0,\n" +
+    "#EXT-X-BYTERANGE:1024@0\n" +
+    "seg0.ts\n"
+  let report = @m3u8-checker.check_text(text)
+  assert_eq(report.error_count(), 0)
+  assert_eq(report.segment_count, 1)
+}

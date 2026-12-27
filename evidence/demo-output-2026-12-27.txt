@@ -1,0 +1,24 @@
+# demo 2026-12-27 16:27:02 +08
+Finished. moon: no work to do
+Artifacts:
+  username/m3u8-checker/cmd/main  native  /home/user/Doubao/chats/38461459964847618/赛事推进-2026-12-27/m3u8-checker/_build/native/debug/build/cmd/main/main.exe
+== valid playlist ==
+M3U8 check report
+segment_count: 3
+total_duration_seconds: 29.5
+target_duration: 10
+result: PASS
+
+== invalid playlist (text) ==
+M3U8 check report
+segment_count: 3
+total_duration_seconds: 14
+target_duration: missing
+[ERROR] missing-target-duration (line 1): EXT-X-TARGETDURATION is required for a media playlist.
+[ERROR] negative-media-sequence (line 1): EXT-X-MEDIA-SEQUENCE cannot be negative.
+[WARNING] duplicate-segment-uri (line 9): The same segment URI appears more than once. This can be valid for loops, but verify it is intentional.
+result: FAIL (2 errors, 1 warnings)
+exit code: 1
+
+== invalid playlist (JSON) ==
+{"segment_count":3,"total_duration_seconds":14,"target_duration":null,"error_count":2,"warning_count":1,"issues":[{"severity":"ERROR","code":"missing-target-duration","message":"EXT-X-TARGETDURATION is required for a media playlist.","line":1},{"severity":"ERROR","code":"negative-media-sequence","message":"EXT-X-MEDIA-SEQUENCE cannot be negative.","line":1},{"severity":"WARNING","code":"duplicate-segment-uri","message":"The same segment URI appears more than once. This can be valid for loops, but verify it is intentional.","line":9}]}
