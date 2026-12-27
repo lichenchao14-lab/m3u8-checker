@@ -35,6 +35,8 @@
 要求 MoonBit 工具链。
 
 ```bash
+git clone https://github.com/lichenchao14-lab/m3u8-checker.git
+cd m3u8-checker
 moon test
 moon build
 ```

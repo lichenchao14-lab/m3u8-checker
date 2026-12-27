@@ -1,7 +1,7 @@
 import {
   "moonbitlang/core/env",
   "moonbitlang/core/async/fs",
-  "username/m3u8-checker" @m3u8_checker,
+  "lichenchao14-lab/m3u8-checker" @m3u8_checker,
 }
 
 pkgtype(kind: "executable")

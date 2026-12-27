@@ -9,13 +9,13 @@
 //   "moonbitlang/x@0.4.6",
 // }
 
-name = "username/m3u8-checker"
+name = "lichenchao14-lab/m3u8-checker"
 
 version = "0.1.0"
 
 readme = "README.mbt.md"
 
-repository = ""
+repository = "https://github.com/lichenchao14-lab/m3u8-checker"
 
 license = "MIT"
 

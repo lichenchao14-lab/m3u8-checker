@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "username/m3u8-checker"
+package "lichenchao14-lab/m3u8-checker"
 
 // Values
 pub fn check_text(String) -> Report
