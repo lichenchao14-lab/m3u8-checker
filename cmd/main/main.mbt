@@ -1,33 +1,48 @@
 ///|
 fn usage() -> String {
-  "Usage: m3u8-checker [--json] [--strict] <playlist.m3u8>\n" +
+  "Usage: m3u8-checker [--json] [--format text|json|csv] [--strict] <playlist.m3u8>\n" +
   "       m3u8-checker --help"
 }
 
 ///|
 fn main {
   let args = @env.args()
-  let mut as_json = false
+  let mut format = "text"
   let mut strict = false
   let mut path : String? = None
   let mut i = 1
   while i < args.length() {
     let arg = args[i]
     i += 1
-    match arg {
-      "--json" => as_json = true
-      "--strict" => strict = true
-      "-h" | "--help" => {
-        println(usage())
-        @env.exit(0)
-      }
-      _ if path is None => path = Some(arg)
-      _ => {
-        eprintln("Unexpected argument: \{arg}")
-        eprintln(usage())
+    if arg == "--json" {
+      format = "json"
+    } else if arg == "--format" {
+      if i >= args.length() {
+        eprintln("--format requires a value: text, json, or csv")
         @env.exit(2)
       }
+      format = args[i]
+      i += 1
+    } else if arg.has_prefix("--format=") {
+      let parts = arg.split("=").to_array()
+      format = if parts.length() >= 2 { parts[1].to_owned() } else { "" }
+    } else if arg == "--strict" {
+      strict = true
+    } else if arg == "-h" || arg == "--help" {
+      println(usage())
+      @env.exit(0)
+    } else if path is None {
+      path = Some(arg)
+    } else {
+      eprintln("Unexpected argument: \{arg}")
+      eprintln(usage())
+      @env.exit(2)
     }
+  }
+
+  if format != "text" && format != "json" && format != "csv" {
+    eprintln("Invalid format: \{format} (expected text, json, or csv)")
+    @env.exit(2)
   }
 
   let file_path = match path {
@@ -45,8 +60,10 @@ fn main {
     }
   }
   let report = @m3u8_checker.check_text(text)
-  if as_json {
+  if format == "json" {
     println(report.to_json())
+  } else if format == "csv" {
+    println(report.to_csv())
   } else {
     println(report.to_text())
   }

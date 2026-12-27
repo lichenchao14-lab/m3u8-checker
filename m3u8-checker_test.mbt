@@ -92,6 +92,16 @@ test "media tags in master playlist are errors" {
 }
 
 ///|
+test "csv report escapes fields" {
+  let text = "#EXTM3U\nseg0.ts\n"
+  let report = @m3u8-checker.check_text(text)
+  let csv = report.to_csv()
+  assert_true(csv.has_prefix("severity,code,line,message"))
+  assert_true(csv.contains("\"missing-extinf\""))
+  assert_true(csv.contains("A segment URI must be preceded"))
+}
+
+///|
 test "stream info without variant uri is an error" {
   let text = "#EXTM3U\n" + "#EXT-X-STREAM-INF:BANDWIDTH=1280000\n"
   let report = @m3u8-checker.check_text(text)

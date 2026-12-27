@@ -16,6 +16,30 @@ fn json_escape(value : String) -> String {
 }
 
 ///|
+fn csv_escape(value : String) -> String {
+  let out = ["\""]
+  for ch in value {
+    if ch == '"' {
+      out.push("\"\"")
+    } else {
+      out.push(ch.to_string())
+    }
+  }
+  out.push("\"")
+  out.join("")
+}
+
+///|
+fn issue_to_csv(issue : Issue) -> String {
+  [
+    csv_escape(issue.severity.as_text()),
+    csv_escape(issue.code),
+    issue.line.to_string(),
+    csv_escape(issue.message),
+  ].join(",")
+}
+
+///|
 fn issue_to_json(issue : Issue) -> String {
   let line = issue.line.to_string()
   let severity = json_escape(issue.severity.as_text())
@@ -33,6 +57,17 @@ pub fn Report::to_json(self : Report) -> String {
   }
   let kind = json_escape(self.kind.as_text())
   "{\"kind\":\{kind},\"segment_count\":\{self.segment_count},\"variant_count\":\{self.variant_count},\"total_duration_seconds\":\{self.total_duration},\"target_duration\":\{target},\"error_count\":\{self.error_count()},\"warning_count\":\{self.warning_count()},\"issues\":[\{issues}]}"
+}
+
+///|
+
+///|
+pub fn Report::to_csv(self : Report) -> String {
+  let lines = ["severity,code,line,message"]
+  for issue in self.issues {
+    lines.push(issue_to_csv(issue))
+  }
+  lines.join("\n")
 }
 
 ///|
